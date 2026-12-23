@@ -1,0 +1,68 @@
+id = "rainbow.herdr-kit"
+name = "Herdr Kit"
+version = "0.3.0"
+min_herdr_version = "0.9.0"
+description = "Two sidebar upgrades in one plugin: (1) random stable icon per workspace — the icon lives in the workspace label, so it survives restarts and renames, plus a live tab tree (├ 1 ◆) and a green focus mark (●) rendered under every space; (2) a scrollable, clickable tree pane pinned to the left edge — every tab, no folding, click or Enter to focus. Event-driven (tab.focused / pane.agent_status_changed) with a poll safety net."
+platforms = ["macos", "linux"]
+
+# ── icons + tab rows ────────────────────────────────────────────────
+# Resident poller: prefixes new workspaces, reports $tab1..$tab15 rows,
+# re-applies everything after a session restore.
+[[startup]]
+command = ["python3", "bin/icons.py", "--daemon"]
+
+# ── tab tree pane ───────────────────────────────────────────────────
+# Herdr spawns this attached to the split pane; it renders until closed
+# (q / esc) or the session ends.
+[[panes]]
+id = "tree"
+title = "tabs"
+placement = "split"
+command = ["python3", "bin/tree.py"]
+
+# Re-open the tree at boot, pinned to the leftmost slot of the view the
+# user lands in. Retries tolerate boot ordering.
+[[startup]]
+command = ["python3", "bin/boot-open.py"]
+
+# ── event-driven updates ────────────────────────────────────────────
+# The green focus mark and status glyphs move the instant Herdr emits an
+# event; --once reports only changed tokens, so each hook is ~0.2s.
+[[events]]
+on = "tab.focused"
+command = ["python3", "bin/icons.py", "--once"]
+
+[[events]]
+on = "pane.agent_status_changed"
+command = ["python3", "bin/icons.py", "--once"]
+
+[[events]]
+on = "pane.agent_detected"
+command = ["python3", "bin/icons.py", "--once"]
+
+# ── actions ─────────────────────────────────────────────────────────
+[[actions]]
+id = "reshuffle"
+title = "Icons: reshuffle"
+description = "Re-roll a random icon for every workspace (project names keep distinct icons while the palette allows)."
+contexts = ["global"]
+command = ["python3", "bin/icons.py", "--reshuffle"]
+
+[[actions]]
+id = "refresh"
+title = "Icons: refresh"
+description = "Re-apply the stored assignment to every workspace without re-rolling."
+contexts = ["global"]
+command = ["python3", "bin/icons.py", "--once"]
+
+[[actions]]
+id = "tree-open"
+title = "Tab tree: open"
+contexts = ["global"]
+command = ["herdr", "plugin", "pane", "open", "--plugin", "rainbow.herdr-kit", "--entrypoint", "tree", "--placement", "split"]
+
+[[actions]]
+id = "tree-close"
+title = "Tab tree: close"
+contexts = ["global"]
+command = ["herdr", "plugin", "pane", "close", "--plugin", "rainbow.herdr-kit"]
